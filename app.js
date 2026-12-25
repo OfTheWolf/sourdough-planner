@@ -101,7 +101,7 @@ function steps() {
   $('science').textContent = allOpen ? 'Hide all details' : 'Show all details'; $('science').setAttribute('aria-pressed', allOpen);
   $('steps').innerHTML = p.steps.map(x => {
     const dd = day(x.t), head = dd === last ? '' : `<li class="day">${dd}</li>`; last = dd;
-    const pic = picture(x.id, p.rise), early = p.prep.length && x.id === p.steps[0].id;
+    const pic = picture(x.id, p.rise, s.vessel), early = p.prep.length && x.id === p.steps[0].id;
     const live = x === next && s.start && Math.abs(now - x.t) > 5 * MIN;
     return `${head}<li class="${s.done[x.id] ? 'done' : x === next ? 'next' : ''}"><time datetime="${new Date(x.t).toISOString()}">${time(x.t)}<small>${x.active ? `${x.active} min work` : ''}${isNight(x.t) && x.active ? ' at night' : ''}</small></time>
       <div><h3>${x.title}</h3>${x.fr ? `<p class="fr" lang="fr">${x.fr}</p>` : ''}<p>${x.body}</p>${s.first ? pic + (HELP[x.id] ? `<p class="help"><b>If it looks wrong:</b> ${HELP[x.id]}</p>` : '') : ''}${x.facts.length || x.why ? `<details data-step="${x.id}"${allOpen || open.has(x.id) ? ' open' : ''}><summary>Details</summary>${s.first ? '' : pic}${x.facts.length ? `<div class="facts">${x.facts.map(f => `<span>${f[0]} <b>${f[1]}</b></span>`).join('')}</div>` : ''}${x.why ? `<p class="why">${x.why}</p>` : ''}</details>` : ''}

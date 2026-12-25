@@ -17,6 +17,7 @@ There is no build step.
 - `planner.js`: the baking maths
 - `app.js`: the interface
 - `index.html` and `styles.css`: the page and its styling
-- `first.js`: pictures, equipment and help for a first loaf
+- `first.js`: photo captions, equipment and help for a first loaf
+- `photos/`: free photos from Pexels and Unsplash, credited on the page. They stay under the [Pexels](https://www.pexels.com/license/) and [Unsplash](https://unsplash.com/license) licences.
 
 The method follows French pain au levain as taught by INBP after Raymond Calvel. Cup weights come from King Arthur Baking. Times at other temperatures are estimates; sources are linked on the page.
