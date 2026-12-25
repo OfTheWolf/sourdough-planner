@@ -11,8 +11,11 @@ h1{font-size:24px}.ready{font-size:clamp(34px,5vw,52px);margin:12px 0 8px}
 .loaf{display:block;width:100%;margin-bottom:-28px!important}
 main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:48px;max-width:1340px;margin-inline:auto;align-items:start}
 form,.out,.out section{display:grid;gap:20px}.out{gap:52px}
-fieldset,details{border:0;border-top:3px solid var(--blue);margin:0;padding:12px 0 0;display:grid;gap:12px}
-legend{float:left;font-size:21px;padding:0;color:var(--blue)}summary{font-size:21px;color:var(--blue);cursor:pointer;min-height:44px}details[open]{display:block}details .check{margin-top:12px}
+fieldset,details{border:0;border-top:3px solid var(--blue);margin:0;padding:12px 0 0;display:grid;gap:12px}details{display:block}
+legend{float:left;font-size:21px;padding:0;color:var(--blue)}summary{font-size:21px;color:var(--blue);cursor:pointer;min-height:44px}details[open]{display:block}details[open]>*+*{margin-top:12px}details>summary{padding-block:6px}
+#steps details{border:0;padding:0}#steps summary{font:600 15px/1.5 Figtree,sans-serif;padding-top:10px;color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips b{flex-basis:100%;font-size:15px;font-weight:600}.chips label{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:22px;padding:0 14px;cursor:pointer}.chips label:has(:checked){border-color:var(--blue);background:var(--panel)}
+#mix{display:grid;gap:10px}#mix>div{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:8px;align-items:center;font-size:15px}#mix .top{color:var(--soft);font-size:14px}#nightBox{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 label{display:grid;gap:4px;font-weight:600;font-size:15px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 input,select,button{font:inherit;font-size:16px;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px;width:100%}
@@ -39,8 +42,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 .why{color:var(--soft);font-size:15px;margin-top:6px}.nosci .why{display:none}
 .done>div,.done time{opacity:.55}.next time{color:var(--crust)}
 #steps button{margin-top:10px}#later>div{background:var(--panel);padding:20px;border-radius:6px}
-.blue{background:#1d3a9e;color:#fff;--blue:#fff;--soft:#d5defc;--line:#5a73c6}.blue>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 48px;align-items:start}#bulk{font-size:16px}#bulk .on td{background:#fff;color:#14193a;font-weight:700}#bulk td,#bulk th{padding-left:12px}
+.blue{background:#1d3a9e;color:#fff;--ink:#fff;--bg:#1d3a9e;--panel:#2b49b3;--blue:#fff;--soft:#d5defc;--line:#5a73c6;--crust:#ffb273;--night:#2b49b3}.more{display:grid;gap:18px;max-width:900px!important;margin-inline:0 auto!important}.more details>*+*{margin-top:14px}.more ul{padding-left:20px;max-width:68ch}.more li{margin-top:10px}.more h3{font-size:20px}
+#bulk{font-size:16px}#bulk .on td{background:#fff;color:#14193a;font-weight:700}#bulk td,#bulk th{padding-left:12px}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;margin:24px 0 32px}dt{font-size:20px}dd{margin:4px 0 0}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}header.band{grid-template-columns:minmax(0,1fr) minmax(0,220px)}}
 @media(max-width:560px){header.band{grid-template-columns:minmax(0,1fr)}.loaf{width:62%;margin:-24px 0 -34px auto!important}header>div{padding-bottom:8px}#steps li{grid-template-columns:minmax(0,1fr) 28px}#steps li time{grid-row:1}#steps li>div{grid-row:2;grid-column:1/-1}#steps time small{display:inline;margin-left:8px}th,td{padding-right:8px;font-size:15px}td b{font-size:16px}}
-@media print{form,.row,#chart,.band:not(main),#steps button,.check{display:none!important}main{display:block}}
+@media print{form,.row,.band:not(main),#nightBox,#steps button,#steps input{display:none!important}main{display:block}}

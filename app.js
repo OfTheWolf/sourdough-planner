@@ -1,6 +1,7 @@
-import { DEFAULTS, EFFORT, BULK, DENSITY, MIXINS, MIN, HOUR, plan, volume, dur, nightSteps, avoidNight, isNight } from './planner.js';
-const $ = id => document.getElementById(id), KEY = 'sourdough-v1';
-let s = structuredClone(DEFAULTS), p;
+import { DEFAULTS, EFFORT, BULK, DENSITY, MIXINS, FLOURS, MIN, HOUR, suggestedWater, plan, volume, dur, nightSteps, avoidNight, isNight } from './planner.js';
+const $ = id => document.getElementById(id), KEY = 'sourdough-v2';
+let s = structuredClone(DEFAULTS), p, allOpen = false;
+const open = new Set(); // step details the reader has opened
 try { Object.assign(s, JSON.parse(localStorage.getItem(KEY))); } catch { /* fresh start */ }
 
 const F = c => s.unit === 'F' ? c * 1.8 + 32 : c, fromUnit = v => s.unit === 'F' ? (v - 32) / 1.8 : v;
@@ -13,13 +14,16 @@ const local = t => { const d = new Date(t); return new Date(t - d.getTimezoneOff
 const minuteNow = () => Math.floor(Date.now() / MIN) * MIN;
 // °C limits for typed temperatures, and limits for the other numbers.
 const TEMPS = { room: [10, 35], flourT: [0, 35], ddt: [20, 28], fridge: [1, 10] };
-const NUM = { loaves: [1, 8], glass: [80, 500], freezeN: [1, 7], hydration: [55, 90], wholegrain: [0, 100], salt: [1, 3], coldHours: [8, 72] };
-const SELECT = ['size', 'cup', 'perBake', 'starter', 'feed'], TEXT = ['freeze', 'mixin', 'vessel', 'saltType'], CHECK = ['ripe', 'warm', 'cold', 'mixer'];
+const NUM = { flour: [200, 4000], loaves: [1, 8], glass: [80, 500], freezeN: [1, 7], hydration: [55, 95], salt: [1, 3], coldHours: [8, 48] };
+const SELECT = ['cup', 'perBake', 'starter', 'feed'], TEXT = ['freeze', 'mixin', 'vessel', 'saltType'], CHECK = ['ripe', 'warm', 'cold', 'mixer'];
 
 function fill() { // state to controls, leaving the one being typed in alone
   const set = (id, v) => { if ($(id) !== document.activeElement) $(id).value = v; };
   for (const k in TEMPS) set(k, Math.round(F(s[k]) * 2) / 2);
-  for (const k of [...Object.keys(NUM), ...SELECT, ...TEXT]) set(k, s[k]);
+  for (const k of [...Object.keys(NUM), ...SELECT, ...TEXT]) set(k, k === 'hydration' ? p.d.hydration : s[k]);
+  set('roomEasy', [18, 21, 25].includes(s.room) ? s.room : 'x');
+  for (const o of $('roomEasy').options) if (+o.value) o.textContent = `${{ 18: 'Cool', 21: 'Normal', 25: 'Warm' }[o.value]}, about ${T(+o.value)}`;
+  for (const el of document.querySelectorAll('[name=have]')) el.checked = s.have.includes(el.value);
   for (const k of CHECK) $(k).checked = s[k];
   for (const k of ['effort', 'unit']) document.querySelector(`[name=${k}][value=${s[k]}]`).checked = true;
   set('start', local(p.start));
@@ -30,45 +34,67 @@ function draw() {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ }
   fill();
   $('ready').textContent = `Ready to slice ${short(p.end)}`;
-  $('sum').textContent = `${s.loaves} ${s.loaves > 1 ? 'loaves' : 'loaf'}, ${dur(p.end - p.start)} from start to finish, about ${p.hands} minutes of it hands-on.`;
+  $('sum').textContent = `${s.loaves} ${s.loaves > 1 ? 'loaves' : 'loaf'}, about ${p.hands} minutes of work over ${dur(Math.round((p.end - p.start) / HOUR) * HOUR)}.`;
   $('coldOut').textContent = `${s.coldHours} hours`;
   document.querySelector('[data-if=cold]').hidden = !s.cold;
   document.querySelector('[data-if=freeze]').hidden = s.freeze === 'none';
-  $('startHint').textContent = s.start ? '' : 'Following the current time. It locks when you tick off a step.';
+  $('startHint').textContent = s.start ? '' : 'Following the current time until you tick off a step.';
 
-  const d = p.d, row = (name, g, k, pct) => {
-    const ml = g / (DENSITY[k] ?? MIXINS[k][1]), sm = g < 20;
-    return `<tr><td>${name}<small>${pct}%</small></td><td><b>${sm ? g.toFixed(1) : Math.round(g)} g</b></td><td>${volume(ml, s.cup, 'cup')}</td><td>${volume(ml, s.glass, 'glass')}</td></tr>`;
+  const d = p.d, each = Math.round(d.size / 10) * 10, rye = d.shares.rye || 0, sug = suggestedWater(s);
+  $('flourHint').textContent = `${volume(d.flour / DENSITY.bread, s.cup, 'cup')} of flour. ${s.loaves > 1 ? 'Each loaf is' : 'Makes'} about ${each} g of dough${each > 1400 ? ', which is big. Try more loaves' : each < 450 ? ', which is small. Try fewer loaves' : ''}.`;
+  const warn = rye > 50 ? 'Mostly rye makes a dense tin loaf with almost no gluten, so folds are skipped. The timings here are for wheat, so check it early. Adding white flour is easier.'
+    : rye > 40 ? 'Over 40% rye turns sticky and dense. Try 10 to 20% first.'
+    : ['bread', 'plain'].some(k => d.shares[k] > 50 && s.protein[k] < 10) ? 'Under 10% protein makes a weak dough. Bake in a tin, or mix half with a stronger flour.' : '';
+  $('flourWarn').hidden = !warn; $('flourWarn').textContent = warn;
+  $('waterOut').textContent = `${d.hydration}% of flour, ${Math.round(d.water)} g`;
+  $('waterHint').textContent = `Suggested for your flour and effort: ${sug}%. ${d.hydration >= sug + 5 ? 'Yours is wetter: more open but sticky.' : d.hydration <= sug - 5 ? 'Yours is firmer: easy to shape, tighter crumb.' : ''}`;
+  mixRows(d);
+
+  const row = (name, g, k, pct) => {
+    const ml = g / (DENSITY[k] ?? MIXINS[k][1]);
+    return `<tr><td>${name}<small>${pct}%</small></td><td><b>${g < 20 ? +g.toFixed(1) : Math.round(g)} g</b></td><td>${volume(ml, s.cup, 'cup')}</td><td>${volume(ml, s.glass, 'glass')}</td></tr>`;
   };
   const pc = x => Math.round(x / d.flour * 1000) / 10;
   $('ing').innerHTML = `<table><thead><tr><th>Ingredient</th><th>Weight</th><th>Cups</th><th>Glasses</th></tr></thead><tbody>${
-    [['Bread flour', d.bread, 'bread'], ['Wholegrain flour', d.whole, 'whole'], ['Water', d.water, 'water'], ['Active starter', d.starter, 'starter'], ['Salt', d.salt, s.saltType],
-      ...(d.extra ? [[MIXINS[s.mixin][0], d.extra, s.mixin]] : [])].filter(r => r[1] > 0).map(r => row(...r, pc(r[1]))).join('')
-  }</tbody></table><p class="hint">Percentages compare each ingredient with the flour. Counting the flour and water inside the starter, true hydration is ${Math.round(d.trueHydration)}%. Cups assume flour spooned in and levelled. A scooped cup can hold far more, so weigh if you can.</p>`;
+    [...d.flours.map(f => [f.name, f.g, f.k]), [`Water at ${T(p.w.temp)}`, d.water, 'water'], ['Active starter', d.starter, 'starter'], ['Salt', d.salt, s.saltType],
+      ...(d.extra ? [[MIXINS[s.mixin][0], d.extra, s.mixin]] : [])].map(r => row(...r, pc(r[1]))).join('')
+  }</tbody></table><p class="hint">Percentages are of the flour weight. A scale is far more accurate than cups. Glass: ${s.glass} ml.</p>`;
 
   const w = p.w, off = Math.abs(w.ideal - w.temp) > .5;
   $('ddtBox').innerHTML = `<div class="figs"><div><b>${T(w.temp)}</b><span>use water at</span></div><div><b>${T(w.dough)}</b><span>dough after mixing</span></div><div><b>${T(p.avg)}</b><span>average during the rise</span></div><div><b>${dur(p.bulkH * HOUR)}</b><span>bulk rise</span></div></div>
     <p class="hint">Water = 4 × ${T1(s.ddt)} − kitchen ${T1(s.room)} − flour ${T1(s.flourT)} − starter ${T1(s.room)}${w.friction ? ` − ${Math.round(w.friction * (s.unit === 'F' ? 1.8 : 1))}° of mixer heat` : ''}. ${s.warm ? 'The dough is held at this temperature.' : 'The dough then drifts toward the kitchen’s temperature, and the schedule allows for that.'}</p>
     ${off ? `<p class="warn">${w.ideal > w.temp ? `The formula asks for ${T(w.ideal)} water, which is hot enough to harm the yeast. The plan stops at ${T(w.temp)}, so the dough starts cooler and rises more slowly. Warm the flour or find a warmer spot.` : `The formula asks for water colder than ${T(2)}. Chill the flour too, or expect a faster rise.`}</p>` : ''}`;
+  $('ddtBox').insertAdjacentHTML('beforeend', `<p class="hint">Counting the flour and water inside the starter, true hydration is ${Math.round(d.trueHydration)}%.</p>`);
   chart(); steps();
   const near = BULK.reduce((a, b) => Math.abs(b[0] - p.avg) < Math.abs(a[0] - p.avg) ? b : a);
   $('bulk').tBodies[0].innerHTML = BULK.map(b => `<tr${b === near ? ' class="on"' : ''}><td>${T(b[0])}</td><td>${b[1]}</td><td>${b[2]}%</td></tr>`).join('');
 }
+function mixRows(d) { // rebuilt only when the set of flours changes, so typing keeps focus
+  const box = $('mix'), key = s.have.join();
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = `<div class="top"><span>Flour</span><span>Share %</span><span>Protein %</span></div>` + s.have.map(k => `<div><span>${FLOURS[k].name}</span>
+      <input id="share-${k}" type="number" min="0" max="100" step="5" inputmode="numeric" aria-label="${FLOURS[k].name}, share">${FLOURS[k].protein ? `<input id="protein-${k}" type="number" min="7" max="17" step="0.1" inputmode="decimal" aria-label="${FLOURS[k].name}, protein">` : '<span></span>'}</div>`).join('');
+  }
+  for (const k of s.have) for (const [id, v] of [[`share-${k}`, Math.round(s.shares?.[k] ?? d.shares[k])], [`protein-${k}`, s.protein[k]]]) if ($(id) && $(id) !== document.activeElement) $(id).value = v;
+}
 function steps() {
   const now = Date.now(), next = p.steps.find(x => !s.done[x.id]), n = nightSteps(p); let last = '';
-  $('schedHint').textContent = n.length ? `${n.length} hands-on ${n.length > 1 ? 'steps fall' : 'step falls'} between ${time(new Date(2026, 0, 1, 23))} and ${time(new Date(2026, 0, 1, 6, 30))}. “Avoid night steps” finds a better start.` : 'Every hands-on step falls in waking hours.';
+  $('nightBox').hidden = !n.length;
+  $('nightText').textContent = `${n.length} ${n.length > 1 ? 'steps fall' : 'step falls'} at night, between ${time(new Date(2026, 0, 1, 23))} and ${time(new Date(2026, 0, 1, 6, 30))}.`;
+  $('science').textContent = allOpen ? 'Hide all details' : 'Show all details'; $('science').setAttribute('aria-pressed', allOpen);
   $('steps').innerHTML = p.steps.map(x => {
     const dd = day(x.t), head = dd === last ? '' : `<li class="day">${dd}</li>`; last = dd;
     const live = x === next && s.start && Math.abs(now - x.t) > 5 * MIN;
     return `${head}<li class="${s.done[x.id] ? 'done' : x === next ? 'next' : ''}"><time datetime="${new Date(x.t).toISOString()}">${time(x.t)}<small>${x.active ? `${x.active} min work` : ''}${isNight(x.t) && x.active ? ' at night' : ''}</small></time>
-      <div><h3>${x.title}</h3><p>${x.body}</p>${x.facts.length ? `<div class="facts">${x.facts.map(f => `<span>${f[0]} <b>${f[1]}</b></span>`).join('')}</div>` : ''}${x.why ? `<p class="why">${x.why}</p>` : ''}
+      <div><h3>${x.title}</h3><p>${x.body}</p>${x.facts.length || x.why ? `<details data-step="${x.id}"${allOpen || open.has(x.id) ? ' open' : ''}><summary>Details</summary>${x.facts.length ? `<div class="facts">${x.facts.map(f => `<span>${f[0]} <b>${f[1]}</b></span>`).join('')}</div>` : ''}${x.why ? `<p class="why">${x.why}</p>` : ''}</details>` : ''}
       ${live && x.id !== p.steps[0].id ? `<button type="button" data-now="${x.id}">I’m doing this now, move the rest</button>` : ''}</div>
       <input type="checkbox" id="done-${x.id}" data-done="${x.id}" aria-label="Done: ${x.title}"${s.done[x.id] ? ' checked' : ''}></li>`;
   }).join('');
   $('later').innerHTML = p.later ? `<div><h3>${p.later.title}</h3><p>${p.later.body} Start about ${p.later.lead < 4 ? '4' : '4½'} hours before you want to eat.</p></div>` : '';
 }
 function chart() {
-  const box = $('chart'), W = box.clientWidth || 600, H = 260, L = 44, R = 12, top = 22, bot = 200;
+  const box = $('chart'), W = box.clientWidth; if (!W) return; const H = 260; const L = 44, R = 12, top = 22, bot = 200;
   const a = p.start, z = p.end, X = t => L + (t - a) / (z - a) * (W - L - R), Y = c => bot - c / 30 * (bot - top);
   const night = []; const d0 = new Date(a); d0.setHours(-1, 0, 0, 0);
   for (let i = 0; i < 9; i++) { const n = new Date(d0); n.setDate(n.getDate() + i); const e = new Date(n); e.setHours(30, 30, 0, 0); const f = Math.max(n, a), g = Math.min(e, z); if (g > f) night.push([f, g]); }
@@ -83,7 +109,7 @@ function chart() {
     <path d="M${X(bake)} ${top}V${bot}" stroke="var(--ink)" stroke-dasharray="3 4"/><text x="${X(bake) - 6}" y="${bot - 8}" text-anchor="end">Into the oven</text>
     ${p.steps.filter(x => x.active).map(x => `<rect x="${X(x.t)}" y="${bot + 8}" width="${Math.max(3, X(x.t + x.active * MIN) - X(x.t))}" height="14" fill="var(--blue)"/>`).join('')}
     ${ticks.map(k => `<text x="${X(k)}" y="${bot + 42}" text-anchor="middle">${time(k)}</text>`).join('')}
-    <path id="hair" stroke="var(--ink)"/></svg><div id="tip" hidden></div><p class="hint">Blue marks are when you are needed.</p>`;
+    <path id="hair" stroke="var(--ink)"/></svg><div id="tip" hidden></div><p class="hint">The short bars show when you are needed.</p>`;
   const svg = box.firstChild;
   svg.onpointermove = e => {
     const x = Math.min(W - R, Math.max(L, e.clientX - svg.getBoundingClientRect().left)), at = a + (x - L) / (W - L - R) * (z - a);
@@ -98,14 +124,26 @@ function chart() {
 function change(e) {
   const el = e.target, k = el.id || el.name;
   if (el.name === 'effort') {
-    const { hydration, wholegrain, cold, vessel } = EFFORT[el.value]; Object.assign(s, { effort: el.value, hydration, wholegrain, cold, vessel, shift: {}, done: {} });
+    const { cold, vessel } = EFFORT[el.value]; Object.assign(s, { effort: el.value, hydration: null, cold, vessel, shift: {}, done: {} });
+  } else if (el.name === 'have') {
+    const next = Object.keys(FLOURS).filter(f => f === el.value ? el.checked : s.have.includes(f));
+    if (next.length) Object.assign(s, { have: next, shares: null, hydration: null }); else el.checked = true;
+  } else if (k === 'roomEasy') { s.room = s.flourT = +el.value; }
+  else if (/^(share|protein)-/.test(k)) {
+    const [kind, f] = k.split('-'), v = parseFloat(el.value); if (!(v >= +el.min && v <= +el.max)) return;
+    if (kind === 'protein') s.protein = { ...s.protein, [f]: v };
+    else { // the other flours shrink or grow to keep the total at 100
+      const others = s.have.filter(o => o !== f), sum = others.reduce((a, o) => a + p.d.shares[o], 0); if (!others.length) return;
+      s.shares = { [f]: v }; for (const o of others) s.shares[o] = (100 - v) * (sum ? p.d.shares[o] / sum : 1 / others.length);
+    }
+    s.hydration = null;
   } else if (el.name === 'unit') s.unit = el.value;
   else if (k === 'start') { const t = new Date(el.value).getTime(); if (t !== t) return; s.start = t; s.shift = {}; }
   else if (CHECK.includes(k)) s[k] = el.checked;
   else if (TEXT.includes(k)) { s[k] = el.value; if (k === 'freeze' && el.value !== 'none' && s.loaves < 2) s.loaves = 2; }
   else {
     const lim = NUM[k] || TEMPS[k], raw = parseFloat(el.value); if (raw !== raw) return e.type === 'change' && fill();
-    let v = TEMPS[k] ? fromUnit(raw) : raw; if (['loaves', 'freezeN'].includes(k)) v = Math.round(v);
+    let v = TEMPS[k] ? fromUnit(raw) : raw; if (['loaves', 'freezeN', 'flour'].includes(k)) v = Math.round(v);
     if (lim) { if (e.type === 'input' && (v < lim[0] || v > lim[1])) return; v = Math.min(lim[1], Math.max(lim[0], v)); }
     if (k === 'room' && Math.abs(s.flourT - s.room) < .01) s.flourT = v; // flour follows the kitchen until set apart
     s[k] = v; if (k === 'loaves' && v < 2) s.freeze = 'none';
@@ -121,6 +159,8 @@ document.addEventListener('click', e => {
   else if (b.dataset.now) { const x = p.steps.find(v => v.id === b.dataset.now); s.shift[x.id] = (s.shift[x.id] || 0) + minuteNow() - x.t; }
   else if (b.id === 'now') { s.start = null; s.shift = {}; s.done = {}; }
   else if (b.id === 'night') { const r = avoidNight(s, minuteNow()); s.start = r.start; s.coldHours = r.coldHours; s.shift = {}; }
+  else if (b.id === 'autoMix') { s.shares = null; s.hydration = null; }
+  else if (b.id === 'science') { allOpen = !allOpen; open.clear(); }
   else if (b.id === 'reset') { s = { ...structuredClone(DEFAULTS), unit: s.unit }; }
   else if (b.id === 'print') return print();
   else if (b.id === 'ics') return calendar();
@@ -131,7 +171,7 @@ $('steps').addEventListener('change', e => {
   const id = e.target.dataset.done; if (!id) return;
   s.start ??= p.start; s.done[id] = e.target.checked; draw(); $(`done-${id}`)?.focus();
 });
-$('science').addEventListener('change', e => document.body.classList.toggle('nosci', !e.target.checked));
+$('steps').addEventListener('toggle', e => { const id = e.target.dataset.step; if (id) open[e.target.open ? 'add' : 'delete'](id); }, true);
 function calendar() {
   const z = t => new Date(t).toISOString().replace(/[-:]|\.\d+/g, ''), esc = v => v.replace(/([\\;,])/g, '\\$1');
   const fold = l => { const out = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } return [...out, cur].join('\r\n'); };

@@ -21,19 +21,50 @@ export const targetRise = c => lerp(BULK, c, 2);
 // Average slowdown versus 20% starter, from the same author's 5/10/15/20% timetables.
 const STARTER = [[5, 1.53], [10, 1.34], [15, 1.16], [20, 1]];
 
+// No separate flour-and-water rest: side-by-side bakes found little benefit, and it makes dough temperature harder to hit.
 export const EFFORT = {
-  low: { hydration: 68, wholegrain: 10, autolyse: 0, folds: [30], preshape: 0, cold: false, vessel: 'tin' },
-  medium: { hydration: 72, wholegrain: 15, autolyse: 30, folds: [30, 60, 90], preshape: 20, cold: true, vessel: 'pot' },
-  high: { hydration: 78, wholegrain: 20, autolyse: 60, folds: [45, 90, 135, 180], preshape: 30, cold: true, vessel: 'pot' },
+  low: { water: -2, folds: [30], preshape: 0, cold: false, vessel: 'tin' },
+  medium: { water: 0, folds: [30, 60, 90], preshape: 20, cold: true, vessel: 'pot' },
+  high: { water: 5, folds: [45, 90, 135, 180], preshape: 30, cold: true, vessel: 'pot' },
+};
+// share: % used when mixed with a white flour. water: starting hydration, % of flour, for that flour alone.
+export const FLOURS = {
+  bread: { name: 'White bread flour', share: 100, water: 70, protein: 12.5 },
+  plain: { name: 'Plain (all-purpose) flour', share: 100, water: 66, protein: 10.5 },
+  whole: { name: 'Wholemeal wheat flour', share: 20, water: 80 },
+  spelt: { name: 'Spelt flour', share: 20, water: 66 },
+  rye: { name: 'Rye flour', share: 10, water: 80 },
 };
 export const DEFAULTS = {
-  loaves: 1, size: 900, effort: 'medium', start: null, ripe: false, room: 22, flourT: 22, ddt: 25.5, warm: false, mixer: false,
-  hydration: 72, wholegrain: 15, salt: 2, starter: 20, feed: 2, cold: true, coldHours: 14, fridge: 4, freeze: 'none', freezeN: 1,
+  flour: 500, loaves: 1, have: ['bread'], shares: null, protein: { bread: 12.5, plain: 10.5 }, hydration: null,
+  effort: 'medium', start: null, ripe: false, room: 21, flourT: 21, ddt: 25.5, warm: false, mixer: false,
+  salt: 2, starter: 20, feed: 2, cold: true, coldHours: 14, fridge: 4, freeze: 'none', freezeN: 1,
   mixin: 'none', vessel: 'pot', perBake: 1, saltType: 'table', cup: 236.6, glass: 200, unit: 'C', shift: {}, done: {},
 };
+// Percent of each flour. Without custom shares, wholegrains take a modest part and white flour the rest.
+export function blend(s) {
+  const out = {}, have = s.have.length ? s.have : ['bread'];
+  if (s.shares) for (const k of have) out[k] = s.shares[k] ?? 0;
+  else {
+    const white = have.filter(k => FLOURS[k].share === 100), other = have.filter(k => FLOURS[k].share < 100);
+    for (const k of other) out[k] = FLOURS[k].share;
+    const rest = 100 - other.reduce((a, k) => a + out[k], 0);
+    for (const k of white) out[k] = rest / white.length;
+  }
+  const sum = Object.values(out).reduce((a, b) => a + b, 0);
+  if (!sum) return { [have[0]]: 100 };
+  for (const k in out) out[k] = out[k] / sum * 100;
+  return out;
+}
+// Lab water absorption climbs about 0.8 points per point of protein (62.5% at 11.5% protein, 66.4% at 16.6%).
+export function suggestedWater(s) {
+  const b = blend(s); let w = EFFORT[s.effort].water;
+  for (const k in b) w += b[k] / 100 * (FLOURS[k].water + (FLOURS[k].protein ? .8 * (s.protein[k] - FLOURS[k].protein) : 0));
+  return Math.round(w);
+}
 // grams per ml. Flour, starter and extras from King Arthur's weight chart; water is 1 by definition.
 const US = 236.6, TBSP = 14.79;
-export const DENSITY = { bread: 120 / US, whole: 113 / US, starter: 227 / US, water: 1,
+export const DENSITY = { bread: 120 / US, plain: 120 / US, whole: 113 / US, spelt: 99 / US, rye: 106 / US, starter: 227 / US, water: 1,
   table: 18 / TBSP, morton: 16 / TBSP, diamond: 8 / TBSP };
 export const MIXINS = { olives: ['Sliced olives', 142 / US, 20], walnuts: ['Chopped walnuts', 113 / US, 20],
   cheddar: ['Grated cheddar', 113 / US, 20], seeds: ['Sunflower or flax seeds', 140 / US, 12], raisins: ['Raisins', 149 / US, 20] };
@@ -54,11 +85,12 @@ export function volume(ml, unit, name) {
 }
 
 export function dough(s) {
-  const total = s.loaves * s.size, h = s.hydration / 100, p = s.starter / 100, salt = s.salt / 100;
-  const flour = total / (1 + h + p + salt), starter = flour * p, r = +s.feed, seed = (starter + 20) / (1 + 2 * r);
-  const mix = MIXINS[s.mixin];
-  return { total, flour, starter, bread: flour * (1 - s.wholegrain / 100), whole: flour * s.wholegrain / 100, water: flour * h,
-    salt: flour * salt, extra: mix ? flour * mix[2] / 100 : 0, seed, feed: seed * r, trueHydration: 100 * (h + p / 2) / (1 + p / 2) };
+  const flour = s.flour, hydration = s.hydration ?? suggestedWater(s), h = hydration / 100, p = s.starter / 100, salt = s.salt / 100;
+  const total = flour * (1 + h + p + salt), starter = flour * p, r = +s.feed, seed = (starter + 20) / (1 + 2 * r);
+  const mix = MIXINS[s.mixin], shares = blend(s);
+  const flours = Object.keys(FLOURS).filter(k => shares[k] > 0).map(k => ({ k, name: FLOURS[k].name, pct: shares[k], g: flour * shares[k] / 100 }));
+  return { total, size: total / s.loaves, flour, flours, shares, starter, water: flour * h, hydration, salt: flour * salt,
+    extra: mix ? flour * mix[2] / 100 : 0, seed, feed: seed * r, trueHydration: 100 * (h + p / 2) / (1 + p / 2) };
 }
 // Four-factor desired dough temperature: water = 4×target − room − flour − starter − friction.
 export function water(s) {
@@ -68,31 +100,25 @@ export function water(s) {
 }
 
 export function plan(s, T = c => `${Math.round(c)}°C`, now = Date.now()) {
-  const E = EFFORT[s.effort], d = dough(s), w = water(s), g = x => `${Math.round(x)} g`;
+  const d = dough(s), rye = (d.shares.rye || 0) > 50, E = rye ? { ...EFFORT.low, folds: [] } : EFFORT[s.effort], w = water(s), g = x => `${Math.round(x)} g`;
+  if (rye) s = { ...s, vessel: 'tin' }; // rye has too little gluten to stand on its own or be folded
   const t0 = s.start ?? now, steps = [], trace = [];
   const add = (id, t, active, title, body, facts = [], why = '') => steps.push({ id, t, active, title, body, facts, why });
   const N = s.loaves, many = N > 1, frozen = s.freeze === 'none' ? 0 : clamp(s.freezeN, 0, N - 1);
   const raw = s.freeze === 'dough' ? frozen : 0, par = s.freeze === 'par' ? frozen : 0, fresh = N - frozen, ovenN = N - raw;
   const loaves = n => `${n} ${n > 1 ? 'loaves' : 'loaf'}`;
 
-  // Starter and autolyse overlap: flour and water rest while the starter finishes rising.
   const peak = { 1: 4.5, 2: 5.5, 5: 8.5 }[s.feed] * warmth(s.room) * HOUR;
   if (!s.ripe) add('feed', t0, 5, s.effort === 'high' ? 'Build the levain' : 'Feed your starter',
     `Stir ${g(d.seed)} starter with ${g(d.feed)} flour and ${g(d.feed)} water. Cover loosely and mark the level on the jar. This makes the ${g(d.starter)} you need plus about 20 g to keep for next time.`,
     [['Ratio', `1:${s.feed}:${s.feed}`], ['Water', T(28)], ['Peaks in about', dur(peak)]],
     'Use it at its peak: domed on top, bubbly and at least doubled. That is when yeast numbers are highest. A bigger feed (1:5:5) takes longer to peak and dilutes the acid, so it tastes milder.');
-  const mix = t0 + Math.max(s.ripe ? 0 : peak, E.autolyse * MIN);
-  const mixName = MIXINS[s.mixin], hold = s.effort === 'high' ? .05 : 0;
-  if (E.autolyse) add('autolyse', mix - E.autolyse * MIN, 5, 'Mix flour and water, then rest',
-    `Mix ${g(d.bread)} bread flour${d.whole >= 1 ? `, ${g(d.whole)} wholegrain flour` : ''} and ${g(d.water * (1 - hold))} water until no dry bits are left. Cover.${hold ? ` Hold back ${g(d.water * hold)} water for the next step.` : ''}`,
-    [['Water', T(w.temp)], ['Rest', `${E.autolyse} min`]],
-    'This rest is the autolyse. Flour soaks up the water, gluten starts linking on its own, and enzymes loosen the dough so it stretches instead of tearing.');
-  add('mix', mix, s.effort === 'high' ? 15 : 10, E.autolyse ? 'Add starter and salt' : 'Mix everything',
-    (E.autolyse ? `Dimple in ${g(d.starter)} starter, then ${g(d.salt)} salt${hold ? ' with the held-back water' : ''}. ${s.mixer ? 'Mix on low for about 8 minutes.' : 'Squeeze and fold until it comes together, about 5 minutes.'}`
-      : `Dissolve ${g(d.starter)} starter in ${g(d.water)} water. Add ${g(d.bread)} bread flour${d.whole >= 1 ? `, ${g(d.whole)} wholegrain flour` : ''} and ${g(d.salt)} salt. Stir to a shaggy dough. No kneading.`)
-      + ' Put it in a straight-sided container and mark the level.',
-    [...(E.autolyse ? [] : [['Water', T(w.temp)]]), ['Dough should read', T(w.dough)], ['Bulk rise starts', 'now']],
-    'Take the dough’s temperature now: it predicts the rise better than any clock. Salt tightens gluten and slows the yeast a little, which keeps the timing manageable.');
+  const mix = t0 + (s.ripe ? 0 : peak), mixName = MIXINS[s.mixin];
+  const list = d.flours.map(f => `${g(f.g)} ${f.name.toLowerCase()}`).join(', ');
+  add('mix', mix, s.mixer ? 12 : 10, 'Mix the dough',
+    `Stir ${g(d.starter)} starter into ${g(d.water)} water at ${T(w.temp)}. Add ${list} and ${g(d.salt)} salt. ${s.mixer ? 'Mix on low for about 8 minutes.' : 'Mix until no dry flour is left. No kneading.'} Cover and mark the level.`,
+    [['Water', T(w.temp)], ['Dough should read', T(w.dough)], ['Water to flour', `${Math.round(d.hydration)}%`]],
+    'Take the dough’s temperature now: it predicts the rise better than any clock. Many recipes rest flour and water first (autolyse). Tests found little difference, and the 30 minutes before the first fold does the same job. Salt slows the yeast but helps the dough hold its gas.');
 
   // Bulk: dough drifts toward the room, and progress adds up at each moment's temperature.
   const tau = 3 * (d.total / 1000) ** (1 / 3), slow = lerp(STARTER, s.starter, 1);
@@ -110,13 +136,14 @@ export function plan(s, T = c => `${Math.round(c)}°C`, now = Date.now()) {
         : s.effort === 'high' ? 'With wet hands, lift the middle and let the ends tuck under. Turn and repeat until it holds its shape.'
         : 'With wet hands, pull one side up and over. Turn the bowl and repeat, four times in all.')
         + (inc ? ` Scatter in ${g(d.extra)} ${mixName[0].toLowerCase()} as you go.` : ''),
-      [], i ? '' : lam ? 'A thin, even sheet lines the gluten up in layers, which traps gas for a more open crumb.' : 'Folding builds strength without kneading. It also evens out the temperature, so the whole dough ferments at one speed.');
+      [], i ? '' : lam ? 'A thin, even sheet lines the gluten up in layers, which traps gas for a more open crumb.' : 'Folding and time do the work of kneading. It also evens out the temperature, so the whole dough ferments at one speed.');
   });
   const poolC = (trace[Math.floor(trace.length * .8)] || [0, c])[1];
-  add('check', mix + bulkH * .8 * HOUR, 2, 'Start checking the rise',
+  const early = 100 - (d.shares.bread || 0) - (d.shares.plain || 0) > 30;
+  add('check', mix + bulkH * (early ? .65 : .8) * HOUR, 2, 'Start checking the rise',
     `Look every 30 minutes from here. Stop when the dough is up by about ${Math.round(rise / 5) * 5}%, not doubled.`,
     [['Dough about', T(poolC)], ['Target rise', `${Math.round(rise / 5) * 5}%`]],
-    `Warm dough stops earlier because it keeps fermenting while it cools in the fridge. Look for a domed edge, bubbles at the sides and a jiggle when shaken. ${s.wholegrain > 20 ? 'Your wholegrain share speeds things up, so check early.' : ''}`);
+    `Warm dough stops earlier because it keeps fermenting while it cools in the fridge. Look for a domed edge, bubbles at the sides and a jiggle when shaken.${early ? ' Wholegrain, spelt and rye usually ferment faster than white flour, so this first check is set earlier.' : ''}`);
 
   let t = end;
   const split = many ? `Divide into ${N} pieces of about ${g(d.total / N + d.extra / N)}. ` : '';
@@ -137,22 +164,22 @@ export function plan(s, T = c => `${Math.round(c)}°C`, now = Date.now()) {
   const V = { pot: { heat: 245, pre: 60, name: 'pot' }, tray: { heat: 245, pre: 45, name: 'stone or tray' }, tin: { heat: 220, pre: 30, name: 'tin' } }[s.vessel];
   let bake;
   if (s.cold) {
-    add('cold', t, 2, `Cold proof ${ovenN > 1 ? 'the loaves' : 'the loaf'}`, 'Cover well so the skin does not dry out and put in the coldest part of the fridge.',
+    add('cold', t, 2, `Cold proof ${ovenN > 1 ? 'the loaves' : 'the loaf'}`, `Cover well so the skin does not dry out. Leave in the fridge for ${s.coldHours} hours.`,
       [['Fridge', T(s.fridge)], ['Time', `${s.coldHours} h`]],
-      `The dough takes hours to cool, so it keeps rising at first. Then yeast almost stops while bacteria keep making acid, which adds tang. Cold dough is also firmer and scores cleanly. ${s.coldHours > 48 ? 'Past 48 hours the gluten weakens and the loaf may spread.' : ''}`);
+      `The dough takes hours to cool, so it keeps rising at first. Then everything slows to a crawl, which gives you a long window to bake in and a tangier loaf. Cold dough is also firmer and scores cleanly. ${s.coldHours > 24 ? 'Longer is not better: in one flatbread study, dough held cold lost some volume by 24 hours and much more by 48.' : ''}${d.shares.spelt > 30 && s.coldHours > 12 ? ' Spelt overproofs easily, so keep it under 12 hours.' : ''}`);
     bake = t + s.coldHours * HOUR;
-    const k = 2.5 * (s.size / 900) ** (2 / 3);
+    const k = 2.5 * (d.size / 900) ** (2 / 3);
     for (let x = 0; x <= s.coldHours; x += .25) trace.push([t + x * HOUR, s.fridge + (c - s.fridge) * Math.exp(-x / k)]);
   } else {
     const p = clamp(2 * warmth(s.warm ? c : s.room), 1, 4.5) * HOUR; bake = t + p;
-    add('proof', t, 2, 'Proof on the counter', 'Cover. It is ready when a floured fingertip leaves a dent that springs back slowly and not quite all the way.',
+    add('proof', t, 2, 'Proof on the counter', `Cover for about ${dur(p)}. It is ready when a floured fingertip leaves a dent that springs back slowly and not quite all the way.`,
       [['Room', T(s.warm ? c : s.room)], ['About', dur(p)]], 'If the dent springs straight back, wait 20 minutes. If it stays put, bake at once.');
     trace.push([bake, c]);
   }
-  add('preheat', bake - V.pre * MIN, 2, 'Heat the oven', s.vessel === 'pot' ? 'Put the lidded pot inside so it heats through.' : s.vessel === 'tray' ? 'Heat a stone or upturned tray, with an empty metal tin on the shelf below for steam.' : 'Set the shelf just below the middle.',
+  add('preheat', bake - V.pre * MIN, 2, 'Heat the oven', `Set it to ${T(V.heat)}. ` + (s.vessel === 'pot' ? 'Put the lidded pot inside so it heats through.' : s.vessel === 'tray' ? 'Heat a stone or upturned tray, with an empty metal tin on the shelf below for steam.' : 'Set the shelf just below the middle.'),
     [['Oven', T(V.heat)], ['Preheat', `${V.pre} min`]], 'The oven air is hot long before the metal is. Stored heat in the pot or stone gives the loaf its first big push.');
   // Lid-on time is fixed by oven spring; the rest grows with loaf weight.
-  const k = Math.sqrt(s.size / 900), open = s.vessel === 'tin' ? Math.round(45 * k / 5) * 5 : Math.round(22 * k), covered = s.vessel === 'tin' ? 0 : 20;
+  const k = Math.sqrt(d.size / 900), open = s.vessel === 'tin' ? Math.round(45 * k / 5) * 5 : Math.round(22 * k), covered = s.vessel === 'tin' ? 0 : 20;
   const batches = [];
   for (let i = fresh; i > 0; i -= s.perBake) batches.push([Math.min(i, s.perBake), false]);
   for (let i = par; i > 0; i -= s.perBake) batches.push([Math.min(i, s.perBake), true]);
@@ -162,7 +189,7 @@ export function plan(s, T = c => `${Math.round(c)}°C`, now = Date.now()) {
     const start = s.vessel === 'tin' ? 'Slide the tin in. A cut down the middle is optional.' : `Turn onto parchment and cut one slash about 1 cm deep at a low angle. ${s.vessel === 'pot' ? 'Lower into the hot pot.' : 'Slide onto the stone and pour a cup of hot water into the tin below.'}`;
     add('bake' + i, b, 5, isPar ? `Part-bake ${loaves(n)} to freeze` : many ? `Bake ${loaves(n)}${batches.length > 1 ? ` (batch ${i + 1} of ${batches.length})` : ''}` : 'Score and bake',
       isPar ? `${start} Bake ${s.vessel === 'pot' ? 'with the lid on' : 'with steam'} for about 25 minutes and take it out while still pale. Cool fully, wrap and freeze.`
-        : `${start} ${s.vessel === 'tin' ? `Bake ${open} minutes.` : `Bake 20 minutes ${s.vessel === 'pot' ? 'with the lid on' : 'with steam'}, then ${s.vessel === 'pot' ? 'uncover' : 'remove the water'} for about ${open} minutes until deep brown.`}${i === 0 && batches.length > 1 ? ' Keep the other loaves in the fridge until their turn.' : ''}`,
+        : `${start} ${s.vessel === 'tin' ? `Bake ${open} minutes.` : `Bake 20 minutes ${s.vessel === 'pot' ? 'with the lid on' : 'with steam'}, then ${s.vessel === 'pot' ? 'uncover' : 'remove the water'}, turn down to ${T(230)} and bake about ${open} minutes until deep brown.`}${i === 0 && batches.length > 1 ? ' Keep the other loaves in the fridge until their turn.' : ''}`,
       isPar ? [['Oven', T(V.heat)], ['Centre at least', T(82)]] : [['Oven', covered ? `${T(245)}, then ${T(230)}` : T(220)], ['Centre when done', `${T(core)}–${T(99)}`]],
       i ? '' : `${covered ? 'Steam keeps the skin soft so the loaf can expand. ' : ''}Yeast dies near ${T(55)}, starch sets from about ${T(65)} to ${T(85)}, and the crust browns above ${T(140)}.`);
     b += len * MIN; if (!isPar) ready = b;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sourdough planner</title>
-<meta name="description" content="Pick your loaves, effort and start time. Get weights, cups, temperatures and a timed sourdough schedule.">
+<meta name="description" content="Pick your flour, effort and start time. Get weights, cups, temperatures and a timed sourdough schedule.">
 <meta name="theme-color" content="#1d3a9e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='17' rx='15' ry='12' fill='%23c8641b'/%3E%3Cpath d='M6 19Q15 8 27 13' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,36 +27,35 @@
 </header>
 <main class="band">
 <form id="form" aria-label="Your bake">
-  <fieldset><legend>Amount</legend>
+  <fieldset><legend>Flour</legend>
     <div class="two">
+      <label>Amount (g)<input id="flour" type="number" min="200" max="4000" step="50" inputmode="numeric"></label>
       <label>Loaves<span class="step"><button type="button" data-inc="-1" aria-label="One loaf fewer">−</button><input id="loaves" type="number" min="1" max="8" inputmode="numeric"><button type="button" data-inc="1" aria-label="One loaf more">+</button></span></label>
-      <label>Dough per loaf<select id="size"><option value="500">Small, 500 g</option><option value="750">Medium, 750 g</option><option value="900">Standard, 900 g</option><option value="1200">Large, 1200 g</option></select></label>
-      <label>Cup size<select id="cup"><option value="236.6">US cup, 237 ml</option><option value="250">Metric cup, 250 ml</option></select></label>
-      <label>Your glass holds (ml)<input id="glass" type="number" min="80" max="500" step="10" inputmode="numeric"></label>
     </div>
+    <p class="hint" id="flourHint"></p>
+    <div class="chips" role="group" aria-label="Which flours do you have?"><b>Which flours do you have?</b>
+      <label><input type="checkbox" name="have" value="bread">White bread flour</label>
+      <label><input type="checkbox" name="have" value="plain">Plain (all-purpose)</label>
+      <label><input type="checkbox" name="have" value="whole">Wholemeal</label>
+      <label><input type="checkbox" name="have" value="spelt">Spelt</label>
+      <label><input type="checkbox" name="have" value="rye">Rye</label>
+    </div>
+    <p class="warn" id="flourWarn" hidden></p>
   </fieldset>
   <fieldset class="effort"><legend>Effort</legend>
-    <label><input type="radio" name="effort" value="low"><b>Low</b><span>One bowl, one fold, baked in a tin.</span></label>
-    <label><input type="radio" name="effort" value="medium"><b>Medium</b><span>Three folds, fridge overnight, lidded pot.</span></label>
-    <label><input type="radio" name="effort" value="high"><b>High</b><span>Wetter dough, lamination and coil folds.</span></label>
+    <label><input type="radio" name="effort" value="low"><b>Low</b><span>One fold, baked in a tin.</span></label>
+    <label><input type="radio" name="effort" value="medium"><b>Medium</b><span>Three folds, a night in the fridge.</span></label>
+    <label><input type="radio" name="effort" value="high"><b>High</b><span>Wetter dough, more folds, for bigger holes.</span></label>
   </fieldset>
-  <fieldset><legend>Start</legend>
+  <fieldset><legend>When and where</legend>
     <label>Start time<input id="start" type="datetime-local"></label>
-    <div class="row"><button type="button" id="now">Use current time</button><button type="button" id="night">Avoid night steps</button></div>
     <p class="hint" id="startHint"></p>
+    <label>Kitchen temperature<select id="roomEasy"><option value="18">Cool, about 18°C</option><option value="21">Normal, about 21°C</option><option value="25">Warm, about 25°C</option><option value="x" hidden>Set in details</option></select></label>
     <label class="check"><input type="checkbox" id="ripe">My starter is already risen and bubbly</label>
   </fieldset>
-  <fieldset><legend>Temperatures</legend>
-    <div class="seg"><label><input type="radio" name="unit" value="C">°C</label><label><input type="radio" name="unit" value="F">°F</label></div>
-    <div class="two">
-      <label>Kitchen<input id="room" type="number" data-temp inputmode="decimal"></label>
-      <label>Dough after mixing<input id="ddt" type="number" data-temp inputmode="decimal"></label>
-    </div>
-    <label class="check"><input type="checkbox" id="warm">I can hold the dough warm (proofer, oven with light on)</label>
-  </fieldset>
-  <fieldset><legend>Optional steps</legend>
-    <label class="check"><input type="checkbox" id="cold">Cold proof in the fridge</label>
-    <label class="sub" data-if="cold">Fridge time: <output id="coldOut"></output><input id="coldHours" type="range" min="8" max="72" step="1"></label>
+  <details><summary>Extras: fridge, freezer, add-ins</summary>
+    <label class="check"><input type="checkbox" id="cold">Slow rise in the fridge</label>
+    <label class="sub" data-if="cold">Fridge time: <output id="coldOut"></output><input id="coldHours" type="range" min="8" max="48" step="1"></label>
     <label>Freeze some for later<select id="freeze"><option value="none">No</option><option value="dough">Yes, as raw shaped dough</option><option value="par">Yes, part-baked</option></select></label>
     <label class="sub" data-if="freeze">Loaves to freeze<input id="freezeN" type="number" min="1" max="7" inputmode="numeric"></label>
     <label>Add-ins<select id="mixin"><option value="none">None</option><option value="olives">Olives</option><option value="walnuts">Walnuts</option><option value="cheddar">Cheddar</option><option value="seeds">Seeds</option><option value="raisins">Raisins</option></select></label>
@@ -64,39 +63,67 @@
       <label>Bake in<select id="vessel"><option value="pot">Lidded pot</option><option value="tray">Stone or tray with steam</option><option value="tin">Loaf tin</option></select></label>
       <label>Loaves per bake<select id="perBake"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
     </div>
-  </fieldset>
-  <details><summary>Fine-tune the recipe</summary>
+  </details>
+  <details><summary>Flour mix, protein and water</summary>
+    <div id="mix"></div>
+    <label class="sub">Water: <output id="waterOut"></output><input id="hydration" type="range" min="55" max="95" step="1"></label>
+    <p class="hint" id="waterHint"></p>
+    <button type="button" id="autoMix">Use suggested mix and water</button>
     <div class="two">
-      <label>Water (% of flour)<input id="hydration" type="number" min="55" max="90"></label>
-      <label>Wholegrain (% of flour)<input id="wholegrain" type="number" min="0" max="100" step="5"></label>
       <label>Salt (% of flour)<input id="salt" type="number" min="1" max="3" step="0.1"></label>
       <label>Starter (% of flour)<select id="starter"><option value="5">5, very slow</option><option value="10">10, slow</option><option value="15">15</option><option value="20">20, standard</option></select></label>
       <label>Starter feed<select id="feed"><option value="1">1:1:1, fast</option><option value="2">1:2:2</option><option value="5">1:5:5, overnight</option></select></label>
       <label>Salt type<select id="saltType"><option value="table">Table or fine sea</option><option value="morton">Morton kosher</option><option value="diamond">Diamond Crystal</option></select></label>
+    </div>
+  </details>
+  <details><summary>Temperatures, cups and mixer</summary>
+    <div class="seg"><label><input type="radio" name="unit" value="C">°C</label><label><input type="radio" name="unit" value="F">°F</label></div>
+    <div class="two">
+      <label>Kitchen<input id="room" type="number" data-temp inputmode="decimal"></label>
+      <label>Dough after mixing<input id="ddt" type="number" data-temp inputmode="decimal"></label>
       <label>Flour temperature<input id="flourT" type="number" data-temp inputmode="decimal"></label>
       <label>Fridge<input id="fridge" type="number" data-temp inputmode="decimal"></label>
+      <label>Cup size<select id="cup"><option value="236.6">US cup, 237 ml</option><option value="250">Metric cup, 250 ml</option></select></label>
+      <label>Your glass holds (ml)<input id="glass" type="number" min="80" max="500" step="10" inputmode="numeric"></label>
     </div>
+    <label class="check"><input type="checkbox" id="warm">I can hold the dough warm (proofer, oven with light on)</label>
     <label class="check"><input type="checkbox" id="mixer">I use a stand mixer</label>
   </details>
   <button type="button" id="reset">Reset everything</button>
 </form>
 <div class="out">
-  <section><h2>Ingredients</h2><div id="ing"></div></section>
-  <section><h2>Water and dough temperature</h2><div id="ddtBox"></div></section>
-  <section><h2>Dough temperature through the bake</h2><div id="chart"></div></section>
+  <section><h2>You need</h2><div id="ing"></div></section>
   <section><div class="head"><h2>Your schedule</h2><div class="row"><button type="button" id="ics">Add to calendar</button><button type="button" id="print">Print</button></div></div>
-    <p class="hint" id="schedHint"></p>
-    <label class="check"><input type="checkbox" id="science" checked>Show the science</label>
+    <div class="warn" id="nightBox" hidden><p id="nightText"></p><button type="button" id="night">Avoid night steps</button></div>
+    <div class="row"><button type="button" id="now">Start now</button><button type="button" id="science" aria-pressed="false">Show all details</button></div>
     <ol id="steps"></ol><div id="later"></div></section>
 </div>
 </main>
-<section class="band blue"><div>
-  <div><h2>How long the rise takes</h2>
-  <p>Dough temperature matters more than anything else. These are times for 20% starter at a steady temperature. The highlighted row is nearest to your average.</p></div>
-  <table id="bulk"><thead><tr><th>Dough</th><th>Hours</th><th>Stop at rise of</th></tr></thead><tbody></tbody></table>
-</div></section>
-<section class="band"><div>
-  <h2>Tricks worth knowing</h2>
+<section class="band blue"><div class="more">
+  <h2>The science, if you want it</h2>
+  <details><summary>Which flour should I use?</summary>
+    <p>Read the protein per 100 g on the pack. For sourdough, anything from about 10.5% to 13% works.</p>
+    <table><thead><tr><th>Protein</th><th>Usually sold as</th><th>What to do</th></tr></thead><tbody>
+      <tr><td>Under 10%</td><td>Cake or pastry flour, some plain flour</td><td>Mix half with a stronger flour, or bake in a tin</td></tr>
+      <tr><td>10 to 11.5%</td><td>Plain or all-purpose, French T55 or T65</td><td>Good. Use a little less water</td></tr>
+      <tr><td>11.5 to 13.5%</td><td>Bread or strong white flour</td><td>Easiest to handle. Best first choice</td></tr>
+      <tr><td>Over 13.5%</td><td>Very strong, Canadian, Manitoba</td><td>Holds more water and add-ins. Chewier</td></tr>
+    </tbody></table>
+    <p>Don’t pay extra for protein alone. A Utah State University test baked the same sourdough with 10.5%, 12.7% and 13% flours and found <a href="https://digitalcommons.usu.edu/researchweek/ResearchWeek2023/ALL2023/28/">no significant difference</a> in volume, crumb or taste. In a study of 20 wheats, <a href="https://agris.fao.org/search/en/records/65dec4550f3e94b9e5d10cfa">protein quality mattered more than protein amount</a> for free-standing loaves.</p>
+    <p>Protein on wholemeal, spelt and rye packs doesn’t compare. Wholemeal bran gets in the way of gluten, spelt gluten is delicate, and rye forms very little. US labels round to the nearest gram per serving, so check the brand’s website.</p></details>
+  <details><summary>How much water?</summary>
+    <p>More water gives a moister, more open crumb, but the dough is stickier and harder to shape. The planner starts from the flour you have: about 66% for plain or spelt, 70% for white bread flour and 80% for wholemeal or rye. It then adds a little for extra protein, because <a href="https://www.canada.ca/en/grain-commission/services/science/research-papers-reports/grl-annual-program-report-2022/protein-content-affect-bread-wheat-functionality.html">lab tests</a> show absorption rising from 62.5% to 66.4% as protein goes from 11.5% to 16.6%.</p>
+    <p>These starting points are a rule of thumb. New bag of flour? Hold back 5% of the water and add it only if the dough feels stiff.</p></details>
+  <details><summary>Water temperature and this bake</summary><div id="ddtBox"></div><h3>Dough temperature through the bake</h3><div id="chart"></div></details>
+  <details><summary>How long the rise takes</summary>
+    <p>Times for 20% starter at a steady dough temperature. The highlighted row is nearest to your average. Yeast from sourdough grows fastest near 27°C and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC106434">stops near 36°C</a>, while its main bacterium prefers about 32°C. Below 26°C the two keep pace.</p>
+    <table id="bulk"><thead><tr><th>Dough</th><th>Hours</th><th>Stop at rise of</th></tr></thead><tbody></tbody></table></details>
+  <details><summary>What the evidence changed in this method</summary><ul>
+    <li><b>No separate flour-and-water rest.</b> <a href="https://kingarthurbaking.com/blog/2017/09/29/autolyse-sourdough">King Arthur’s test bakes</a> found no clear difference in crumb, aroma or flavour, only easier handling. A 30-minute rest after mixing everything also helps. <a href="https://newsletter.wordloaf.org/rethinking-autolyse/">Other bakers</a> have dropped it too.</li>
+    <li><b>Salt at 2%.</b> In <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7278690">dough tests</a> up to 1.5%, more salt meant less gas made but more of it held. Two percent is the usual baker’s level.</li>
+    <li><b>Fridge time capped at 48 hours, 14 by default.</b> <a href="https://mdpi.com/2311-5637/10/3/174">Oat and barley sourdough flatbreads</a> lost 9 to 18% of their volume after 24 hours cold and 18 to 30% after 48. Wheat loaves may differ, but longer is not automatically better.</li>
+    <li><b>Folds are optional.</b> We found no controlled study of fold counts for home sourdough. The extra folds in high effort are bakers’ practice.</li></ul></details>
+  <details><summary>Tricks worth knowing</summary>
   <dl>
     <div><dt>Need to go out mid-rise?</dt><dd>Put the bulk dough in the fridge. It slows over a few hours. Take it out later and let it warm up before judging the rise.</dd></div>
     <div><dt>Track the rise in a small jar</dt><dd>Pinch off 40 g of dough after mixing into a narrow jar and mark it. Keep it beside the bowl. It is easier to read than a big bowl.</dd></div>
@@ -107,7 +134,8 @@
     <div><dt>Freeze baked bread</dt><dd>Slice once fully cool, freeze the same day and toast from frozen. The fridge makes bread go stale faster.</dd></div>
     <div><dt>Revive a stale loaf</dt><dd>Run the crust briefly under water and bake for 8 to 10 minutes at a medium heat. Eat it the same day.</dd></div>
   </dl>
-  <p class="hint">Times are estimates. Your starter and flour can shift them by hours, so trust the rise over the clock. Rise times: <a href="https://thesourdoughjourney.com/wp-content/uploads/2024/08/TSJ-Dough-Temping-Guide.pdf">The Sourdough Journey</a>. Water formula: <a href="https://www.theperfectloaf.com/the-importance-of-dough-temperature-in-baking/">The Perfect Loaf</a> and <a href="https://www.kingarthurbaking.com/blog/2018/05/29/desired-dough-temperature">King Arthur Baking</a>. Cup weights: <a href="https://www.kingarthurbaking.com/learn/ingredient-weight-chart">King Arthur Baking</a>. Freezing: <a href="https://thatsourdoughgal.com/i-froze-sourdough-bread-dough-and-it-baked-beautifully/">That Sourdough Gal</a> and <a href="https://www.simplybread.com/blog/baker-tips/par-baking-sourdough">Simply Bread</a>. Dough cooling, starter and counter-proof times are this planner’s own estimates.</p>
+  </details>
+  <p class="hint">Times are estimates. Your starter and flour can shift them by hours, so trust the rise over the clock. Rise times: <a href="https://thesourdoughjourney.com/wp-content/uploads/2024/08/TSJ-Dough-Temping-Guide.pdf">The Sourdough Journey</a>. Water temperature: <a href="https://www.theperfectloaf.com/the-importance-of-dough-temperature-in-baking/">The Perfect Loaf</a>. Cup weights: <a href="https://www.kingarthurbaking.com/learn/ingredient-weight-chart">King Arthur Baking</a>. Spelt: <a href="https://amybakesbread.com/spelt-sourdough-bread/">Amy Bakes Bread</a>. Freezing: <a href="https://thatsourdoughgal.com/i-froze-sourdough-bread-dough-and-it-baked-beautifully/">That Sourdough Gal</a> and <a href="https://www.simplybread.com/blog/baker-tips/par-baking-sourdough">Simply Bread</a>. Dough cooling, starter and counter-proof times are this planner’s own estimates.</p>
 </div></section>
 <script type="module" src="app.js"></script>
 </body>
