@@ -2,7 +2,7 @@
 
 A static page for planning a sourdough bake. Pick your loaves, effort level and start time, and get weights, cups and glasses, water and dough temperatures, and a timed schedule. Cold proofing and freezing are optional.
 
-Live: https://sourdough-planner-beta.vercel.app
+Live: https://sourdough-schedule.vercel.app
 
 ## Run it
 
