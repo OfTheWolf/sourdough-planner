@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sourdough planner</title>
+<meta name="description" content="Pick your loaves, effort and start time. Get weights, cups, temperatures and a timed sourdough schedule.">
+<meta name="theme-color" content="#1d3a9e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='17' rx='15' ry='12' fill='%23c8641b'/%3E%3Cpath d='M6 19Q15 8 27 13' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Rokkitt:wght@700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>Sourdough planner</h1>
+    <p class="ready" id="ready" aria-live="polite"></p>
+    <p id="sum"></p>
+  </div>
+  <svg class="loaf" viewBox="0 0 400 230" aria-hidden="true">
+    <defs><linearGradient id="cr" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#e79a4b"/><stop offset="1" stop-color="#a94c12"/></linearGradient><clipPath id="cl"><path d="M14 176C10 70 110 14 204 14s186 62 182 162c-2 34-60 42-184 42S16 210 14 176Z"/></clipPath></defs>
+    <g clip-path="url(#cl)"><path fill="url(#cr)" d="M0 0h400v230H0z"/><path fill="#8a3a0c" opacity=".55" d="M0 190q200 50 400-40v80H0z"/>
+    <path fill="#fbe3bd" d="M58 128C120 50 240 30 338 84 250 72 150 92 58 128Z"/><path fill="#6f2c08" d="M58 128C120 50 240 30 338 84 240 46 140 66 58 128Z"/>
+    <g fill="none" stroke="#fff3dc" stroke-width="7" stroke-linecap="round" opacity=".75"><path d="M60 168q140-60 290-34M96 194q120-42 244-24M120 44q-60 30-82 76"/></g></g>
+  </svg>
+</header>
+<main class="band">
+<form id="form" aria-label="Your bake">
+  <fieldset><legend>Amount</legend>
+    <div class="two">
+      <label>Loaves<span class="step"><button type="button" data-inc="-1" aria-label="One loaf fewer">−</button><input id="loaves" type="number" min="1" max="8" inputmode="numeric"><button type="button" data-inc="1" aria-label="One loaf more">+</button></span></label>
+      <label>Dough per loaf<select id="size"><option value="500">Small, 500 g</option><option value="750">Medium, 750 g</option><option value="900">Standard, 900 g</option><option value="1200">Large, 1200 g</option></select></label>
+      <label>Cup size<select id="cup"><option value="236.6">US cup, 237 ml</option><option value="250">Metric cup, 250 ml</option></select></label>
+      <label>Your glass holds (ml)<input id="glass" type="number" min="80" max="500" step="10" inputmode="numeric"></label>
+    </div>
+  </fieldset>
+  <fieldset class="effort"><legend>Effort</legend>
+    <label><input type="radio" name="effort" value="low"><b>Low</b><span>One bowl, one fold, baked in a tin.</span></label>
+    <label><input type="radio" name="effort" value="medium"><b>Medium</b><span>Three folds, fridge overnight, lidded pot.</span></label>
+    <label><input type="radio" name="effort" value="high"><b>High</b><span>Wetter dough, lamination and coil folds.</span></label>
+  </fieldset>
+  <fieldset><legend>Start</legend>
+    <label>Start time<input id="start" type="datetime-local"></label>
+    <div class="row"><button type="button" id="now">Use current time</button><button type="button" id="night">Avoid night steps</button></div>
+    <p class="hint" id="startHint"></p>
+    <label class="check"><input type="checkbox" id="ripe">My starter is already risen and bubbly</label>
+  </fieldset>
+  <fieldset><legend>Temperatures</legend>
+    <div class="seg"><label><input type="radio" name="unit" value="C">°C</label><label><input type="radio" name="unit" value="F">°F</label></div>
+    <div class="two">
+      <label>Kitchen<input id="room" type="number" data-temp inputmode="decimal"></label>
+      <label>Dough after mixing<input id="ddt" type="number" data-temp inputmode="decimal"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="warm">I can hold the dough warm (proofer, oven with light on)</label>
+  </fieldset>
+  <fieldset><legend>Optional steps</legend>
+    <label class="check"><input type="checkbox" id="cold">Cold proof in the fridge</label>
+    <label class="sub" data-if="cold">Fridge time: <output id="coldOut"></output><input id="coldHours" type="range" min="8" max="72" step="1"></label>
+    <label>Freeze some for later<select id="freeze"><option value="none">No</option><option value="dough">Yes, as raw shaped dough</option><option value="par">Yes, part-baked</option></select></label>
+    <label class="sub" data-if="freeze">Loaves to freeze<input id="freezeN" type="number" min="1" max="7" inputmode="numeric"></label>
+    <label>Add-ins<select id="mixin"><option value="none">None</option><option value="olives">Olives</option><option value="walnuts">Walnuts</option><option value="cheddar">Cheddar</option><option value="seeds">Seeds</option><option value="raisins">Raisins</option></select></label>
+    <div class="two">
+      <label>Bake in<select id="vessel"><option value="pot">Lidded pot</option><option value="tray">Stone or tray with steam</option><option value="tin">Loaf tin</option></select></label>
+      <label>Loaves per bake<select id="perBake"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+  </fieldset>
+  <details><summary>Fine-tune the recipe</summary>
+    <div class="two">
+      <label>Water (% of flour)<input id="hydration" type="number" min="55" max="90"></label>
+      <label>Wholegrain (% of flour)<input id="wholegrain" type="number" min="0" max="100" step="5"></label>
+      <label>Salt (% of flour)<input id="salt" type="number" min="1" max="3" step="0.1"></label>
+      <label>Starter (% of flour)<select id="starter"><option value="5">5, very slow</option><option value="10">10, slow</option><option value="15">15</option><option value="20">20, standard</option></select></label>
+      <label>Starter feed<select id="feed"><option value="1">1:1:1, fast</option><option value="2">1:2:2</option><option value="5">1:5:5, overnight</option></select></label>
+      <label>Salt type<select id="saltType"><option value="table">Table or fine sea</option><option value="morton">Morton kosher</option><option value="diamond">Diamond Crystal</option></select></label>
+      <label>Flour temperature<input id="flourT" type="number" data-temp inputmode="decimal"></label>
+      <label>Fridge<input id="fridge" type="number" data-temp inputmode="decimal"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="mixer">I use a stand mixer</label>
+  </details>
+  <button type="button" id="reset">Reset everything</button>
+</form>
+<div class="out">
+  <section><h2>Ingredients</h2><div id="ing"></div></section>
+  <section><h2>Water and dough temperature</h2><div id="ddtBox"></div></section>
+  <section><h2>Dough temperature through the bake</h2><div id="chart"></div></section>
+  <section><div class="head"><h2>Your schedule</h2><div class="row"><button type="button" id="ics">Add to calendar</button><button type="button" id="print">Print</button></div></div>
+    <p class="hint" id="schedHint"></p>
+    <label class="check"><input type="checkbox" id="science" checked>Show the science</label>
+    <ol id="steps"></ol><div id="later"></div></section>
+</div>
+</main>
+<section class="band blue"><div>
+  <div><h2>How long the rise takes</h2>
+  <p>Dough temperature matters more than anything else. These are times for 20% starter at a steady temperature. The highlighted row is nearest to your average.</p></div>
+  <table id="bulk"><thead><tr><th>Dough</th><th>Hours</th><th>Stop at rise of</th></tr></thead><tbody></tbody></table>
+</div></section>
+<section class="band"><div>
+  <h2>Tricks worth knowing</h2>
+  <dl>
+    <div><dt>Need to go out mid-rise?</dt><dd>Put the bulk dough in the fridge. It slows over a few hours. Take it out later and let it warm up before judging the rise.</dd></div>
+    <div><dt>Track the rise in a small jar</dt><dd>Pinch off 40 g of dough after mixing into a narrow jar and mark it. Keep it beside the bowl. It is easier to read than a big bowl.</dd></div>
+    <div><dt>Is my starter ready?</dt><dd>Drop a spoonful in water. If it floats, it is full of gas. A starter that has doubled is a better sign than the float.</dd></div>
+    <div><dt>Burnt bottom?</dt><dd>Slide a baking tray onto the shelf under the pot, or put a spoon of semolina under the parchment.</dd></div>
+    <div><dt>Bake straight from the fridge</dt><dd>Cold dough needs no warming up. It holds its shape and the cut opens cleanly.</dd></div>
+    <div><dt>Flat, dense loaf with big holes on top?</dt><dd>Usually underproofed. Let the bulk rise go further next time. Flat with tiny even holes and a pale crust suggests overproofed.</dd></div>
+    <div><dt>Freeze baked bread</dt><dd>Slice once fully cool, freeze the same day and toast from frozen. The fridge makes bread go stale faster.</dd></div>
+    <div><dt>Revive a stale loaf</dt><dd>Run the crust briefly under water and bake for 8 to 10 minutes at a medium heat. Eat it the same day.</dd></div>
+  </dl>
+  <p class="hint">Times are estimates. Your starter and flour can shift them by hours, so trust the rise over the clock. Rise times: <a href="https://thesourdoughjourney.com/wp-content/uploads/2024/08/TSJ-Dough-Temping-Guide.pdf">The Sourdough Journey</a>. Water formula: <a href="https://www.theperfectloaf.com/the-importance-of-dough-temperature-in-baking/">The Perfect Loaf</a> and <a href="https://www.kingarthurbaking.com/blog/2018/05/29/desired-dough-temperature">King Arthur Baking</a>. Cup weights: <a href="https://www.kingarthurbaking.com/learn/ingredient-weight-chart">King Arthur Baking</a>. Freezing: <a href="https://thatsourdoughgal.com/i-froze-sourdough-bread-dough-and-it-baked-beautifully/">That Sourdough Gal</a> and <a href="https://www.simplybread.com/blog/baker-tips/par-baking-sourdough">Simply Bread</a>. Dough cooling, starter and counter-proof times are this planner’s own estimates.</p>
+</div></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
