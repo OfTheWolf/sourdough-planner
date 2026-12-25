@@ -17,5 +17,6 @@ There is no build step.
 - `planner.js`: the baking maths
 - `app.js`: the interface
 - `index.html` and `styles.css`: the page and its styling
+- `first.js`: pictures, equipment and help for a first loaf
 
-Rise times come from The Sourdough Journey's dough temping guide and cup weights from King Arthur Baking; other times are estimates.
+The method follows French pain au levain as taught by INBP after Raymond Calvel. Cup weights come from King Arthur Baking. Times at other temperatures are estimates; sources are linked on the page.

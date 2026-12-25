@@ -33,18 +33,21 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
 #chart{position:relative}#chart svg{display:block;width:100%;height:260px;touch-action:pan-y}#chart text{fill:var(--soft);font:13px Figtree,sans-serif}
 #tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;padding:4px 8px;border-radius:4px;white-space:nowrap}
-#steps{list-style:none;margin:0;padding:0}
-#steps li{display:grid;grid-template-columns:124px minmax(0,1fr) 28px;gap:4px 20px;padding:20px 0;border-top:1px solid var(--line)}
-#steps time{font:800 26px/1 Rokkitt,Rockwell,serif;white-space:nowrap}#steps time small{white-space:normal}#steps time small{display:block;font:14px/1.5 Figtree,sans-serif;color:var(--soft)}
-#steps h3,#later h3{font-size:23px;margin-bottom:4px}#steps input{width:26px;height:26px}
-.day{font:800 20px/1 Rokkitt,Rockwell,serif;color:var(--blue)}#steps li.day{display:block;border-top:3px solid var(--blue);padding:12px 0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:124px minmax(0,1fr) 28px;gap:4px 20px;padding:20px 0;border-top:1px solid var(--line)}
+.list time{font:800 26px/1 Rokkitt,Rockwell,serif;white-space:nowrap}.list time small{white-space:normal}.list time small{display:block;font:14px/1.5 Figtree,sans-serif;color:var(--soft)}
+.list h3,#later h3{font-size:23px;margin-bottom:4px}.list input{width:26px;height:26px}
+.day{font:800 20px/1 Rokkitt,Rockwell,serif;color:var(--blue)}.list li.day{display:block;border-top:3px solid var(--blue);padding:12px 0}
 .facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0}.facts span{color:var(--soft);font-size:15px}.facts b{color:var(--ink)}
 .why{color:var(--soft);font-size:15px;margin-top:6px}.nosci .why{display:none}
 .done>div,.done time{opacity:.55}.next time{color:var(--crust)}
-#steps button{margin-top:10px}#later>div{background:var(--panel);padding:20px;border-radius:6px}
+.list button{margin-top:10px}#later>div{background:var(--panel);padding:20px;border-radius:6px}
 .blue{background:#1d3a9e;color:#fff;--ink:#fff;--bg:#1d3a9e;--panel:#2b49b3;--blue:#fff;--soft:#d5defc;--line:#5a73c6;--crust:#ffb273;--night:#2b49b3}.more{display:grid;gap:18px;max-width:900px!important;margin-inline:0 auto!important}.more details>*+*{margin-top:14px}.more ul{padding-left:20px;max-width:68ch}.more li{margin-top:10px}.more h3{font-size:20px}
 #bulk{font-size:16px}#bulk .on td{background:#fff;color:#14193a;font-weight:700}#bulk td,#bulk th{padding-left:12px}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;margin:24px 0 32px}dt{font-size:20px}dd{margin:4px 0 0}
+.pic{display:block;width:100%;max-width:300px;margin-top:14px;background:var(--panel);border-radius:6px;padding:10px}.pic text{font:600 11px Figtree,sans-serif;fill:var(--ink)}
+.fr{font-style:italic;color:var(--soft);font-size:15px}.help{margin-top:10px;padding:10px 12px;background:var(--panel);border-radius:6px;font-size:15px}
+#kit{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 32px}#kit label{display:grid;grid-template-columns:22px 1fr;gap:0 12px;align-items:center;min-height:44px;padding:6px 0;cursor:pointer}#kit small{grid-column:2;font-weight:400;font-size:14px;color:var(--soft)}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}header.band{grid-template-columns:minmax(0,1fr) minmax(0,220px)}}
-@media(max-width:560px){header.band{grid-template-columns:minmax(0,1fr)}.loaf{width:62%;margin:-24px 0 -34px auto!important}header>div{padding-bottom:8px}#steps li{grid-template-columns:minmax(0,1fr) 28px}#steps li time{grid-row:1}#steps li>div{grid-row:2;grid-column:1/-1}#steps time small{display:inline;margin-left:8px}th,td{padding-right:8px;font-size:15px}td b{font-size:16px}}
-@media print{form,.row,.band:not(main),#nightBox,#steps button,#steps input{display:none!important}main{display:block}}
+@media(max-width:560px){header.band{grid-template-columns:minmax(0,1fr)}.loaf{width:62%;margin:-24px 0 -34px auto!important}header>div{padding-bottom:8px}.list li{grid-template-columns:minmax(0,1fr) 28px}.list li time{grid-row:1}.list li>div{grid-row:2;grid-column:1/-1}.list time small{display:inline;margin-left:8px}th,td{padding-right:8px;font-size:15px}td b{font-size:16px}}
+@media print{form,.row,.band:not(main),#nightBox,.list button,.list input{display:none!important}main{display:block}}

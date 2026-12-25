@@ -27,6 +27,10 @@
 </header>
 <main class="band">
 <form id="form" aria-label="Your bake">
+  <fieldset class="effort"><legend>Baked sourdough before?</legend>
+    <label><input type="radio" name="first" value="yes"><b>No, this is my first loaf</b><span>The simplest French method, with pictures and help.</span></label>
+    <label><input type="radio" name="first" value="no"><b>Yes</b><span>Choose the method, water, fridge time and more.</span></label>
+  </fieldset>
   <fieldset><legend>Flour</legend>
     <div class="two">
       <label>Amount (g)<input id="flour" type="number" min="200" max="4000" step="50" inputmode="numeric"></label>
@@ -42,19 +46,20 @@
     </div>
     <p class="warn" id="flourWarn" hidden></p>
   </fieldset>
-  <fieldset class="effort"><legend>Effort</legend>
-    <label><input type="radio" name="effort" value="low"><b>Low</b><span>One fold, baked in a tin.</span></label>
-    <label><input type="radio" name="effort" value="medium"><b>Medium</b><span>Three folds, a night in the fridge.</span></label>
-    <label><input type="radio" name="effort" value="high"><b>High</b><span>Wetter dough, more folds, for bigger holes.</span></label>
+  <fieldset class="effort" data-exp><legend>Effort</legend>
+    <label><input type="radio" name="effort" value="low"><b>Low</b><span>One fold, ready the same day, baked in a tin.</span></label>
+    <label><input type="radio" name="effort" value="medium"><b>Medium</b><span>Round loaf, slow night in the fridge.</span></label>
+    <label><input type="radio" name="effort" value="high"><b>High</b><span>Softer dough, two folds, for bigger holes.</span></label>
   </fieldset>
   <fieldset><legend>When and where</legend>
     <label>Start time<input id="start" type="datetime-local"></label>
     <p class="hint" id="startHint"></p>
     <label>Kitchen temperature<select id="roomEasy"><option value="18">Cool, about 18°C</option><option value="21">Normal, about 21°C</option><option value="25">Warm, about 25°C</option><option value="x" hidden>Set in details</option></select></label>
-    <label class="check"><input type="checkbox" id="ripe">My starter is already risen and bubbly</label>
+    <label>Your starter<select id="starterIs"><option value="feed">I have one, it needs feeding</option><option value="ripe">Fed, risen and bubbly now</option><option value="none">I don’t have one yet</option></select></label>
+    <p class="hint" id="starterHint"></p>
   </fieldset>
-  <details><summary>Extras: fridge, freezer, add-ins</summary>
-    <label class="check"><input type="checkbox" id="cold">Slow rise in the fridge</label>
+  <details data-exp><summary>Extras: fridge, freezer, add-ins</summary>
+    <label class="check"><input type="checkbox" id="cold">Slow final rise in the fridge</label>
     <label class="sub" data-if="cold">Fridge time: <output id="coldOut"></output><input id="coldHours" type="range" min="8" max="48" step="1"></label>
     <label>Freeze some for later<select id="freeze"><option value="none">No</option><option value="dough">Yes, as raw shaped dough</option><option value="par">Yes, part-baked</option></select></label>
     <label class="sub" data-if="freeze">Loaves to freeze<input id="freezeN" type="number" min="1" max="7" inputmode="numeric"></label>
@@ -64,14 +69,14 @@
       <label>Loaves per bake<select id="perBake"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
     </div>
   </details>
-  <details><summary>Flour mix, protein and water</summary>
+  <details data-exp><summary>Flour mix, protein and water</summary>
     <div id="mix"></div>
     <label class="sub">Water: <output id="waterOut"></output><input id="hydration" type="range" min="55" max="95" step="1"></label>
     <p class="hint" id="waterHint"></p>
     <button type="button" id="autoMix">Use suggested mix and water</button>
     <div class="two">
       <label>Salt (% of flour)<input id="salt" type="number" min="1" max="3" step="0.1"></label>
-      <label>Starter (% of flour)<select id="starter"><option value="5">5, very slow</option><option value="10">10, slow</option><option value="15">15</option><option value="20">20, standard</option></select></label>
+      <label>Starter (% of flour)<select id="starter"><option value="20">20, slow</option><option value="30">30</option><option value="40">40, standard</option><option value="50">50, fast</option></select></label>
       <label>Starter feed<select id="feed"><option value="1">1:1:1, fast</option><option value="2">1:2:2</option><option value="5">1:5:5, overnight</option></select></label>
       <label>Salt type<select id="saltType"><option value="table">Table or fine sea</option><option value="morton">Morton kosher</option><option value="diamond">Diamond Crystal</option></select></label>
     </div>
@@ -80,7 +85,7 @@
     <div class="seg"><label><input type="radio" name="unit" value="C">°C</label><label><input type="radio" name="unit" value="F">°F</label></div>
     <div class="two">
       <label>Kitchen<input id="room" type="number" data-temp inputmode="decimal"></label>
-      <label>Dough after mixing<input id="ddt" type="number" data-temp inputmode="decimal"></label>
+      <label>Dough after kneading<input id="ddt" type="number" data-temp inputmode="decimal"></label>
       <label>Flour temperature<input id="flourT" type="number" data-temp inputmode="decimal"></label>
       <label>Fridge<input id="fridge" type="number" data-temp inputmode="decimal"></label>
       <label>Cup size<select id="cup"><option value="236.6">US cup, 237 ml</option><option value="250">Metric cup, 250 ml</option></select></label>
@@ -92,11 +97,18 @@
   <button type="button" id="reset">Reset everything</button>
 </form>
 <div class="out">
+  <section data-first class="intro"><h2>Your first loaf</h2><p>Sourdough is flour, water and salt, raised by a starter: a jar of flour and water full of live yeast. Most of the time you are waiting. The clock is a guide, so when the dough and the clock disagree, follow the dough.</p><p>The steps follow the way French bakers make pain au levain. The French name is under each step.</p></section>
+  <section data-first><h2>Get these ready</h2><ul id="kit"></ul></section>
+  <section id="starterBox" hidden><h2>Make your starter</h2>
+    <p>Someone who bakes may give you a spoonful, and dried starter is sold online. Either saves you a week or more. To make your own, you need about 450 g of flour and five minutes a day.</p>
+    <ol id="prep" class="list"></ol>
+    <p><b>It is ready when it doubles within 6 to 8 hours of a feed</b>, is full of bubbles and smells pleasantly sour. That can be day 5, but allow 10. In a <a href="https://peerj.com/articles/16163">lab study of 10 flours</a>, starters were mature by day 10. The amounts here are half of <a href="https://www.kingarthurbaking.com/recipes/sourdough-starter-recipe">King Arthur’s recipe</a>.</p>
+    <p class="warn">Throw it out and start again if you see fuzzy or coloured mould. Don’t taste raw starter or dough: raw flour can carry harmful bacteria. <a href="https://extension.colostate.edu/resource/sourdough-starter-best-practices/">Food safety advice</a>.</p></section>
   <section><h2>You need</h2><div id="ing"></div></section>
   <section><div class="head"><h2>Your schedule</h2><div class="row"><button type="button" id="ics">Add to calendar</button><button type="button" id="print">Print</button></div></div>
     <div class="warn" id="nightBox" hidden><p id="nightText"></p><button type="button" id="night">Avoid night steps</button></div>
     <div class="row"><button type="button" id="now">Start now</button><button type="button" id="science" aria-pressed="false">Show all details</button></div>
-    <ol id="steps"></ol><div id="later"></div></section>
+    <ol id="steps" class="list"></ol><div id="later"></div></section>
 </div>
 </main>
 <section class="band blue"><div class="more">
@@ -105,37 +117,40 @@
     <p>Read the protein per 100 g on the pack. For sourdough, anything from about 10.5% to 13% works.</p>
     <table><thead><tr><th>Protein</th><th>Usually sold as</th><th>What to do</th></tr></thead><tbody>
       <tr><td>Under 10%</td><td>Cake or pastry flour, some plain flour</td><td>Mix half with a stronger flour, or bake in a tin</td></tr>
-      <tr><td>10 to 11.5%</td><td>Plain or all-purpose, French T55 or T65</td><td>Good. Use a little less water</td></tr>
+      <tr><td>10 to 11.5%</td><td>Plain or all-purpose, French T55 or T65</td><td>Good, and typical of French bread. Use a little less water</td></tr>
       <tr><td>11.5 to 13.5%</td><td>Bread or strong white flour</td><td>Easiest to handle. Best first choice</td></tr>
       <tr><td>Over 13.5%</td><td>Very strong, Canadian, Manitoba</td><td>Holds more water and add-ins. Chewier</td></tr>
     </tbody></table>
     <p>Don’t pay extra for protein alone. A Utah State University test baked the same sourdough with 10.5%, 12.7% and 13% flours and found <a href="https://digitalcommons.usu.edu/researchweek/ResearchWeek2023/ALL2023/28/">no significant difference</a> in volume, crumb or taste. In a study of 20 wheats, <a href="https://agris.fao.org/search/en/records/65dec4550f3e94b9e5d10cfa">protein quality mattered more than protein amount</a> for free-standing loaves.</p>
     <p>Protein on wholemeal, spelt and rye packs doesn’t compare. Wholemeal bran gets in the way of gluten, spelt gluten is delicate, and rye forms very little. US labels round to the nearest gram per serving, so check the brand’s website.</p></details>
   <details><summary>How much water?</summary>
-    <p>More water gives a moister, more open crumb, but the dough is stickier and harder to shape. The planner starts from the flour you have: about 66% for plain or spelt, 70% for white bread flour and 80% for wholemeal or rye. It then adds a little for extra protein, because <a href="https://www.canada.ca/en/grain-commission/services/science/research-papers-reports/grl-annual-program-report-2022/protein-content-affect-bread-wheat-functionality.html">lab tests</a> show absorption rising from 62.5% to 66.4% as protein goes from 11.5% to 16.6%.</p>
-    <p>These starting points are a rule of thumb. New bag of flour? Hold back 5% of the water and add it only if the dough feels stiff.</p></details>
+    <p>More water gives a moister, more open crumb, but the dough is stickier and harder to shape. <a href="https://www.thefreshloaf.com/node/4006">Calvel’s levain bread</a> works out at about 64%, counting the starter. This planner starts close to that: 64% for plain or spelt, 68% for white bread flour, 76% for wholemeal and 78% for rye.</p>
+    <p>It adds a little for extra protein, because <a href="https://www.canada.ca/en/grain-commission/services/science/research-papers-reports/grl-annual-program-report-2022/protein-content-affect-bread-wheat-functionality.html">lab tests</a> show absorption rising from 62.5% to 66.4% as protein goes from 11.5% to 16.6%. These are starting points. With a new flour, hold back 5% of the water and add it only if the dough feels stiff.</p></details>
   <details><summary>Water temperature and this bake</summary><div id="ddtBox"></div><h3>Dough temperature through the bake</h3><div id="chart"></div></details>
-  <details><summary>How long the rise takes</summary>
-    <p>Times for 20% starter at a steady dough temperature. The highlighted row is nearest to your average. Yeast from sourdough grows fastest near 27°C and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC106434">stops near 36°C</a>, while its main bacterium prefers about 32°C. Below 26°C the two keep pace.</p>
-    <table id="bulk"><thead><tr><th>Dough</th><th>Hours</th><th>Stop at rise of</th></tr></thead><tbody></tbody></table></details>
-  <details><summary>What the evidence changed in this method</summary><ul>
-    <li><b>No separate flour-and-water rest.</b> <a href="https://kingarthurbaking.com/blog/2017/09/29/autolyse-sourdough">King Arthur’s test bakes</a> found no clear difference in crumb, aroma or flavour, only easier handling. A 30-minute rest after mixing everything also helps. <a href="https://newsletter.wordloaf.org/rethinking-autolyse/">Other bakers</a> have dropped it too.</li>
-    <li><b>Salt at 2%.</b> In <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7278690">dough tests</a> up to 1.5%, more salt meant less gas made but more of it held. Two percent is the usual baker’s level.</li>
-    <li><b>Fridge time capped at 48 hours, 14 by default.</b> <a href="https://mdpi.com/2311-5637/10/3/174">Oat and barley sourdough flatbreads</a> lost 9 to 18% of their volume after 24 hours cold and 18 to 30% after 48. Wheat loaves may differ, but longer is not automatically better.</li>
-    <li><b>Folds are optional.</b> We found no controlled study of fold counts for home sourdough. The extra folds in high effort are bakers’ practice.</li></ul></details>
+  <details><summary>How long each rise takes</summary>
+    <p>INBP gives about 3 hours for each rise with the dough at 26°C. We work out other temperatures from <a href="https://thesourdoughjourney.com/wp-content/uploads/2023/01/Bulk-Fermentation-Timetables-V1.0.pdf">The Sourdough Journey’s timed doughs</a>. The highlighted row is nearest to your average. Yeast from sourdough grows fastest near 27°C and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC106434">stops near 36°C</a>.</p>
+    <table id="bulk"><thead><tr><th>Dough</th><th>First rise</th><th>Final rise</th></tr></thead><tbody></tbody></table></details>
+  <details><summary>The French method, and what tests say</summary>
+    <p>The steps follow pain au levain as taught by INBP, France’s national bakery institute, building on Raymond Calvel. In France, <a href="https://www.cooksinfo.com/french-bread-law-1993">a 1993 decree</a> says bread sold as “au levain” must have a crumb pH of 4.3 or lower and at least 900 ppm of acetic acid.</p><ul>
+    <li><b>Autolyse, 30 minutes.</b> Calvel’s rest, and <a href="https://www.inbp.com/wp-content/uploads/2020/03/2019-02-encart-technique-inbp-boulangerie-special-levain.pdf">recommended by INBP</a>. <a href="https://kingarthurbaking.com/blog/2017/09/29/autolyse-sourdough">King Arthur’s test bakes</a> found nicer dough, mixed results for crumb and no clear change in flavour. Short on time? You lose little by skipping it.</li>
+    <li><b>Plenty of starter, short first rise, long final rise.</b> INBP uses 40 to 60% stiff levain. A home starter is runnier, so we use 40%.</li>
+    <li><b>One or two folds.</b> INBP’s number. We found no controlled study comparing fold counts at home.</li>
+    <li><b>Salt at 1.8%.</b> INBP suggests 1.5 to 1.8%. In <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7278690">dough tests</a>, more salt meant less gas made but more of it held.</li>
+    <li><b>Slow final rise.</b> INBP’s is about 12 hours at 10°C. Home fridges are colder, so we add an hour on the counter first. Longer is not automatically better: <a href="https://mdpi.com/2311-5637/10/3/174">oat and barley sourdough flatbreads</a> lost 9 to 18% of their volume after 24 hours cold, and more after 48.</li>
+    <li><b>What we changed for home.</b> The tin for a first loaf, the fridge hour, the lidded pot in place of a steam oven, and the 40% rise as a sign to look for.</li></ul></details>
   <details><summary>Tricks worth knowing</summary>
   <dl>
-    <div><dt>Need to go out mid-rise?</dt><dd>Put the bulk dough in the fridge. It slows over a few hours. Take it out later and let it warm up before judging the rise.</dd></div>
+    <div><dt>Need to go out mid-rise?</dt><dd>Put the dough in the fridge. It slows over a few hours. Take it out later and let it warm up before judging the rise.</dd></div>
     <div><dt>Track the rise in a small jar</dt><dd>Pinch off 40 g of dough after mixing into a narrow jar and mark it. Keep it beside the bowl. It is easier to read than a big bowl.</dd></div>
     <div><dt>Is my starter ready?</dt><dd>Drop a spoonful in water. If it floats, it is full of gas. A starter that has doubled is a better sign than the float.</dd></div>
     <div><dt>Burnt bottom?</dt><dd>Slide a baking tray onto the shelf under the pot, or put a spoon of semolina under the parchment.</dd></div>
     <div><dt>Bake straight from the fridge</dt><dd>Cold dough needs no warming up. It holds its shape and the cut opens cleanly.</dd></div>
-    <div><dt>Flat, dense loaf with big holes on top?</dt><dd>Usually underproofed. Let the bulk rise go further next time. Flat with tiny even holes and a pale crust suggests overproofed.</dd></div>
+    <div><dt>Flat, dense loaf with big holes on top?</dt><dd>Usually underproofed. Give both rises longer next time. Flat with tiny even holes and a pale crust suggests overproofed.</dd></div>
     <div><dt>Freeze baked bread</dt><dd>Slice once fully cool, freeze the same day and toast from frozen. The fridge makes bread go stale faster.</dd></div>
     <div><dt>Revive a stale loaf</dt><dd>Run the crust briefly under water and bake for 8 to 10 minutes at a medium heat. Eat it the same day.</dd></div>
   </dl>
   </details>
-  <p class="hint">Times are estimates. Your starter and flour can shift them by hours, so trust the rise over the clock. Rise times: <a href="https://thesourdoughjourney.com/wp-content/uploads/2024/08/TSJ-Dough-Temping-Guide.pdf">The Sourdough Journey</a>. Water temperature: <a href="https://www.theperfectloaf.com/the-importance-of-dough-temperature-in-baking/">The Perfect Loaf</a>. Cup weights: <a href="https://www.kingarthurbaking.com/learn/ingredient-weight-chart">King Arthur Baking</a>. Spelt: <a href="https://amybakesbread.com/spelt-sourdough-bread/">Amy Bakes Bread</a>. Freezing: <a href="https://thatsourdoughgal.com/i-froze-sourdough-bread-dough-and-it-baked-beautifully/">That Sourdough Gal</a> and <a href="https://www.simplybread.com/blog/baker-tips/par-baking-sourdough">Simply Bread</a>. Dough cooling, starter and counter-proof times are this planner’s own estimates.</p>
+  <p class="hint">Times are estimates. Your starter and flour can shift them by hours, so trust the rise over the clock. Method: <a href="https://www.inbp.com/wp-content/uploads/2020/03/2019-02-encart-technique-inbp-boulangerie-special-levain.pdf">INBP 2019</a> and <a href="http://laurent.duretz.free.fr/www.duretz.net/Revue_Technique_INBP/Supplement49_Levain.pdf">INBP supplement 49</a>, in French. Cup weights: <a href="https://www.kingarthurbaking.com/learn/ingredient-weight-chart">King Arthur Baking</a>. Spelt: <a href="https://amybakesbread.com/spelt-sourdough-bread/">Amy Bakes Bread</a>. Freezing: <a href="https://thatsourdoughgal.com/i-froze-sourdough-bread-dough-and-it-baked-beautifully/">That Sourdough Gal</a> and <a href="https://www.simplybread.com/blog/baker-tips/par-baking-sourdough">Simply Bread</a>. Dough cooling and starter times, and the hand-kneading base temperature, are this planner’s own estimates.</p>
 </div></section>
 <script type="module" src="app.js"></script>
 </body>
